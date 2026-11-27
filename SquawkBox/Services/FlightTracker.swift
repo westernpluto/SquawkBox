@@ -35,7 +35,7 @@ final class FlightTracker {
     // MARK: Managing flights
 
     @discardableResult
-    func track(query: String, knownHex: String? = nil) async -> TrackedFlight {
+    func track(query: String, knownHex: String? = nil, origin: Airport? = nil, destination: Airport? = nil) async -> TrackedFlight {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         if let existing = flights.first(where: { $0.query == trimmed || ($0.state?.hex != nil && $0.state?.hex == knownHex) }) {
             selectedFlightID = existing.id
@@ -49,8 +49,41 @@ final class FlightTracker {
         flights.insert(flight, at: 0)
         selectedFlightID = flight.id
         persist()
-        await refresh(flightID: flight.id)
+        if let origin, let destination {
+            await setRoute(origin: origin, destination: destination, for: flight.id)
+        } else {
+            await refresh(flightID: flight.id)
+        }
         return self.flight(id: flight.id) ?? flight
+    }
+
+    /// Correct the route when the route database is wrong (e.g. UA3575 listed as ORD→PWM
+    /// when today it flies ORD→YUL). The route is kept and used to verify the live aircraft.
+    func setRoute(origin: Airport, destination: Airport, for flightID: UUID) async {
+        guard let flight = flight(id: flightID) else { return }
+        let callsign: String
+        if let existing = flight.route?.callsignICAO {
+            callsign = existing
+        } else if case .callsign(let cs) = FlightDataService.classify(flight.query) {
+            callsign = cs
+        } else {
+            callsign = flight.state?.callsign ?? flight.query
+        }
+        await service.forgetOperator(for: callsign)
+        update(flightID) { f in
+            f.route = FlightRoute(callsignICAO: callsign, callsignIATA: f.route?.callsignIATA,
+                                  airlineName: f.route?.airlineName, airlineCallsign: f.route?.airlineCallsign,
+                                  origin: origin, destination: destination)
+            f.routeIsUserSet = true
+            // Re-verify the aircraft against the corrected route.
+            if let s = f.state, let r = f.route, !FlightDataService.isPlausible(s, for: r) {
+                f.state = nil
+                f.trail = []
+            }
+        }
+        lastPhase[flightID] = nil
+        persist()
+        await refresh(flightID: flightID)
     }
 
     func remove(_ flightID: UUID) {
@@ -111,9 +144,9 @@ final class FlightTracker {
     func refresh(flightID: UUID) async {
         guard let flight = flight(id: flightID) else { return }
 
-        // 1. Route (once per callsign).
+        // 1. Route (once per callsign; never replace a route the user entered).
         var route = flight.route
-        if route == nil, case .callsign(let cs) = FlightDataService.classify(flight.query) {
+        if route == nil, !flight.routeIsUserSet, case .callsign(let cs) = FlightDataService.classify(flight.query) {
             route = await service.route(for: cs)
         }
 
@@ -129,8 +162,16 @@ final class FlightTracker {
             errorText = error.localizedDescription
         }
 
+        // A route the user entered is authoritative: ignore any aircraft that isn't on it.
+        if flight.routeIsUserSet, let r = route, let s = state, s.position != nil,
+           !FlightDataService.isPlausible(s, for: r) {
+            await service.forgetOperator(for: r.callsignICAO)
+            state = nil
+            errorText = "No aircraft on \(r.origin.shortCode) → \(r.destination.shortCode) is broadcasting this flight number yet."
+        }
+
         // 3. Route from the live callsign when the user searched by registration / hex.
-        if route == nil, let cs = state?.callsign {
+        if route == nil, !flight.routeIsUserSet, let cs = state?.callsign {
             route = await service.route(for: cs)
         }
 
@@ -142,8 +183,10 @@ final class FlightTracker {
 
         let resolvedRoute = route
         let resolvedAircraft = aircraft
+        let clearPosition = flight.routeIsUserSet && state == nil && errorText != nil
         update(flightID) { f in
             f.route = resolvedRoute
+            if clearPosition { f.state = nil; f.trail = [] }
             f.aircraft = resolvedAircraft
             f.lastError = errorText
             if let state {

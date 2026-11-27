@@ -16,6 +16,7 @@ struct FlightsScreen: View {
     @Environment(ATCAudioEngine.self) private var audio
     @State private var showingAddFlight = false
     @State private var showingLiveView = false
+    @State private var editingRoute = false
 
     var body: some View {
         NavigationStack {
@@ -34,6 +35,13 @@ struct FlightsScreen: View {
                     .presentationDetents([.medium, .large])
                     // Leading on the inner display keeps the map visible behind the sheet.
                     .presentationPlacement(.leading)
+            }
+            .sheet(isPresented: $editingRoute) {
+                if let id = tracker.selectedFlightID {
+                    EditRouteSheet(flightID: id)
+                        .presentationDetents([.medium, .large])
+                        .presentationPlacement(.leading)
+                }
             }
             .fullScreenCover(isPresented: $showingLiveView) {
                 if let id = tracker.selectedFlightID {
@@ -82,6 +90,13 @@ struct FlightsScreen: View {
                 tracker.removeLanded()
             } label: {
                 Label("Remove Landed Flights", systemImage: "airplane.arrival")
+            }
+            if tracker.selectedFlightID != nil {
+                Button {
+                    editingRoute = true
+                } label: {
+                    Label("Fix Route", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                }
             }
             if let id = tracker.selectedFlightID {
                 Button(role: .destructive) {

@@ -6,6 +6,8 @@ struct AddFlightSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var query = ""
+    @State private var origin: Airport?
+    @State private var destination: Airport?
     @State private var isAdding = false
     @State private var overhead: [AircraftState] = []
     @State private var loadingOverhead = false
@@ -23,6 +25,15 @@ struct AddFlightSheet: View {
                         .onSubmit(add)
                 } footer: {
                     Text("Examples: UA1, BAW117, DAL40, N12345, ~a1b2c3 (hex).")
+                }
+
+                Section {
+                    AirportField(title: "From", airport: $origin)
+                    AirportField(title: "To", airport: $destination)
+                } header: {
+                    Text("Route (optional)")
+                } footer: {
+                    Text("Enter the route from your airline's app so SquawkBox follows the right aircraft. Leave it blank to look it up automatically.")
                 }
 
                 Section {
@@ -97,7 +108,8 @@ struct AddFlightSheet: View {
         guard !q.isEmpty else { return }
         isAdding = true
         Task {
-            await tracker.track(query: q)
+            let both = origin != nil && destination != nil
+            await tracker.track(query: q, origin: both ? origin : nil, destination: both ? destination : nil)
             isAdding = false
             dismiss()
         }

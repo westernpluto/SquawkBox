@@ -151,6 +151,12 @@ actor FlightDataService {
     }
 
 
+    /// Forget which regional operator was matched for a callsign (e.g. after the user fixes the route).
+    func forgetOperator(for callsignICAO: String) {
+        operatorForCallsign[callsignICAO.uppercased()] = nil
+        lastRegionalScan[callsignICAO.uppercased()] = nil
+    }
+
     static func isPlausible(_ state: AircraftState, for route: FlightRoute) -> Bool {
         guard let pos = state.position else { return false }
         let total = route.origin.location.distanceNM(to: route.destination.location)

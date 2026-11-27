@@ -106,6 +106,28 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
     var trail: [GeoPoint] = []
     var autoTuneATC = true
     var lastError: String?
+    /// True when the user entered the route themselves (the route database can be stale).
+    var routeIsUserSet = false
+
+    enum CodingKeys: String, CodingKey {
+        case id, query, addedAt, route, aircraft, state, trail, autoTuneATC, lastError, routeIsUserSet
+    }
+
+    init(query: String) { self.query = query }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        query = try c.decode(String.self, forKey: .query)
+        addedAt = try c.decodeIfPresent(Date.self, forKey: .addedAt) ?? .now
+        route = try c.decodeIfPresent(FlightRoute.self, forKey: .route)
+        aircraft = try c.decodeIfPresent(AircraftInfo.self, forKey: .aircraft)
+        state = try c.decodeIfPresent(AircraftState.self, forKey: .state)
+        trail = try c.decodeIfPresent([GeoPoint].self, forKey: .trail) ?? []
+        autoTuneATC = try c.decodeIfPresent(Bool.self, forKey: .autoTuneATC) ?? true
+        lastError = try c.decodeIfPresent(String.self, forKey: .lastError)
+        routeIsUserSet = try c.decodeIfPresent(Bool.self, forKey: .routeIsUserSet) ?? false
+    }
 
     var displayName: String {
         route?.callsignIATA ?? state?.callsign ?? route?.callsignICAO ?? query.uppercased()
@@ -123,6 +145,7 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
     /// and a callsign is sometimes reused, so a stale route must not drive ATC choices.
     var plausibleRoute: FlightRoute? {
         guard let route else { return nil }
+        if routeIsUserSet { return route }
         guard let pos = state?.position else { return route }
         let o = route.origin.location, d = route.destination.location
         let total = o.distanceNM(to: d)
@@ -152,6 +175,7 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
     static func == (lhs: TrackedFlight, rhs: TrackedFlight) -> Bool {
         lhs.id == rhs.id && lhs.state == rhs.state && lhs.route == rhs.route
             && lhs.autoTuneATC == rhs.autoTuneATC && lhs.aircraft == rhs.aircraft && lhs.lastError == rhs.lastError
+            && lhs.routeIsUserSet == rhs.routeIsUserSet
     }
 
     func hash(into hasher: inout Hasher) { hasher.combine(id) }

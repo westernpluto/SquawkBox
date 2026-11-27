@@ -63,6 +63,7 @@ struct EmergencyBanner: View {
 
 struct RouteCard: View {
     var flight: TrackedFlight
+    @State private var editingRoute = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -74,6 +75,18 @@ struct RouteCard: View {
                 if let airline = flight.route?.airlineName {
                     Text(airline).font(.subheadline).foregroundStyle(.secondary)
                 }
+                Button {
+                    editingRoute = true
+                } label: {
+                    Label(flight.route == nil ? "Set Route" : "Fix Route", systemImage: "pencil")
+                        .labelStyle(.iconOnly)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(flight.route == nil ? "Set route" : "Fix route")
+            }
+            if flight.routeIsUserSet {
+                Label("Route set by you", systemImage: "person.fill.checkmark")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let route = flight.route {
                 HStack(alignment: .top) {
@@ -109,6 +122,16 @@ struct RouteCard: View {
                      : "No route on file for this callsign.")
                     .foregroundStyle(.secondary)
             }
+            if !flight.routeIsUserSet {
+                Button("Route wrong? Set it from your airline's app") { editingRoute = true }
+                    .font(.caption)
+                    .buttonStyle(.borderless)
+            }
+        }
+        .sheet(isPresented: $editingRoute) {
+            EditRouteSheet(flightID: flight.id)
+                .presentationDetents([.medium, .large])
+                .presentationPlacement(.leading)
         }
         .padding()
         .background(.background.secondary, in: .rect(cornerRadius: 20))
