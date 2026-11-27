@@ -24,6 +24,15 @@
       "versions": [
         {
           "version": "1.0.0",
+          "buildVersion": "5",
+          "date": "2026-11-27T18:31:04Z",
+          "localizedDescription": "Build 5 from 0db8a0c: Airline-accurate schedules via FlightAware AeroAPI",
+          "downloadURL": "https://github.com/westernpluto/SquawkBox/releases/download/v1.0.0-build.5/SquawkBox.ipa",
+          "size": 846274,
+          "minOSVersion": "27.1"
+        },
+        {
+          "version": "1.0.0",
           "buildVersion": "1",
           "date": "2026-11-27T18:05:50Z",
           "localizedDescription": "Build 1 from 8905c4e: SquawkBox: flight tracker + live ATC radio for iPhone Duo",
@@ -39,10 +48,10 @@
         }
       },
       "version": "1.0.0",
-      "versionDate": "2026-11-27T18:05:50Z",
-      "versionDescription": "Build 1 from 8905c4e: SquawkBox: flight tracker + live ATC radio for iPhone Duo",
-      "downloadURL": "https://github.com/westernpluto/SquawkBox/releases/download/v1.0.0-build.1/SquawkBox.ipa",
-      "size": 585340
+      "versionDate": "2026-11-27T18:31:04Z",
+      "versionDescription": "Build 5 from 0db8a0c: Airline-accurate schedules via FlightAware AeroAPI",
+      "downloadURL": "https://github.com/westernpluto/SquawkBox/releases/download/v1.0.0-build.5/SquawkBox.ipa",
+      "size": 846274
     }
   ],
   "news": []
