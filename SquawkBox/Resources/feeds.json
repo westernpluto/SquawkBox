@@ -1,0 +1,245 @@
+{
+ "version": 1,
+ "feeds": [
+  {
+   "mount": "eham_del",
+   "name": "EHAM Clearance Delivery",
+   "airport": "EHAM",
+   "facility": "delivery",
+   "latitude": 52.3086,
+   "longitude": 4.7639
+  },
+  {
+   "mount": "katl_del",
+   "name": "KATL Clearance Delivery",
+   "airport": "KATL",
+   "facility": "delivery",
+   "latitude": 33.6367,
+   "longitude": -84.4281
+  },
+  {
+   "mount": "katl_gnd",
+   "name": "KATL Ground",
+   "airport": "KATL",
+   "facility": "ground",
+   "latitude": 33.6367,
+   "longitude": -84.4281
+  },
+  {
+   "mount": "katl_twr",
+   "name": "KATL Tower",
+   "airport": "KATL",
+   "facility": "tower",
+   "latitude": 33.6367,
+   "longitude": -84.4281
+  },
+  {
+   "mount": "kdtw_gnd",
+   "name": "KDTW Ground",
+   "airport": "KDTW",
+   "facility": "ground",
+   "latitude": 42.2124,
+   "longitude": -83.3534
+  },
+  {
+   "mount": "kdtw_twr",
+   "name": "KDTW Tower",
+   "airport": "KDTW",
+   "facility": "tower",
+   "latitude": 42.2124,
+   "longitude": -83.3534
+  },
+  {
+   "mount": "kewr_atis",
+   "name": "KEWR ATIS",
+   "airport": "KEWR",
+   "facility": "atis",
+   "latitude": 40.6925,
+   "longitude": -74.1687
+  },
+  {
+   "mount": "kewr_del",
+   "name": "KEWR Clearance Delivery",
+   "airport": "KEWR",
+   "facility": "delivery",
+   "latitude": 40.6925,
+   "longitude": -74.1687
+  },
+  {
+   "mount": "kewr_dep",
+   "name": "KEWR Departure",
+   "airport": "KEWR",
+   "facility": "departure",
+   "latitude": 40.6925,
+   "longitude": -74.1687
+  },
+  {
+   "mount": "kewr_twr",
+   "name": "KEWR Tower",
+   "airport": "KEWR",
+   "facility": "tower",
+   "latitude": 40.6925,
+   "longitude": -74.1687
+  },
+  {
+   "mount": "kjfk_atis",
+   "name": "KJFK ATIS",
+   "airport": "KJFK",
+   "facility": "atis",
+   "latitude": 40.6398,
+   "longitude": -73.7789
+  },
+  {
+   "mount": "kjfk_dep",
+   "name": "KJFK Departure",
+   "airport": "KJFK",
+   "facility": "departure",
+   "latitude": 40.6398,
+   "longitude": -73.7789
+  },
+  {
+   "mount": "kjfk_gnd",
+   "name": "KJFK Ground",
+   "airport": "KJFK",
+   "facility": "ground",
+   "latitude": 40.6398,
+   "longitude": -73.7789
+  },
+  {
+   "mount": "kjfk_twr",
+   "name": "KJFK Tower",
+   "airport": "KJFK",
+   "facility": "tower",
+   "latitude": 40.6398,
+   "longitude": -73.7789
+  },
+  {
+   "mount": "klax_gnd",
+   "name": "KLAX Ground",
+   "airport": "KLAX",
+   "facility": "ground",
+   "latitude": 33.9425,
+   "longitude": -118.4081
+  },
+  {
+   "mount": "klax_twr",
+   "name": "KLAX Tower",
+   "airport": "KLAX",
+   "facility": "tower",
+   "latitude": 33.9425,
+   "longitude": -118.4081
+  },
+  {
+   "mount": "kphl_dep",
+   "name": "KPHL Departure",
+   "airport": "KPHL",
+   "facility": "departure",
+   "latitude": 39.8719,
+   "longitude": -75.2411
+  },
+  {
+   "mount": "kphl_final",
+   "name": "KPHL Approach (Final)",
+   "airport": "KPHL",
+   "facility": "approach",
+   "latitude": 39.8719,
+   "longitude": -75.2411
+  },
+  {
+   "mount": "kphl_gnd",
+   "name": "KPHL Ground",
+   "airport": "KPHL",
+   "facility": "ground",
+   "latitude": 39.8719,
+   "longitude": -75.2411
+  },
+  {
+   "mount": "kphx_dep",
+   "name": "KPHX Departure",
+   "airport": "KPHX",
+   "facility": "departure",
+   "latitude": 33.4343,
+   "longitude": -112.0116
+  },
+  {
+   "mount": "ksan_atis",
+   "name": "KSAN ATIS",
+   "airport": "KSAN",
+   "facility": "atis",
+   "latitude": 32.7336,
+   "longitude": -117.1897
+  },
+  {
+   "mount": "ksfo_gnd",
+   "name": "KSFO Ground",
+   "airport": "KSFO",
+   "facility": "ground",
+   "latitude": 37.619,
+   "longitude": -122.375
+  },
+  {
+   "mount": "ksfo_gnd_twr",
+   "name": "KSFO Combined (Ground/Tower)",
+   "airport": "KSFO",
+   "facility": "combined",
+   "latitude": 37.619,
+   "longitude": -122.375
+  },
+  {
+   "mount": "ksfo_twr",
+   "name": "KSFO Tower",
+   "airport": "KSFO",
+   "facility": "tower",
+   "latitude": 37.619,
+   "longitude": -122.375
+  },
+  {
+   "mount": "kstl_app",
+   "name": "KSTL Approach",
+   "airport": "KSTL",
+   "facility": "approach",
+   "latitude": 38.7487,
+   "longitude": -90.37
+  },
+  {
+   "mount": "rjtt_app",
+   "name": "RJTT Approach",
+   "airport": "RJTT",
+   "facility": "approach",
+   "latitude": 35.5523,
+   "longitude": 139.78
+  },
+  {
+   "mount": "rjtt_app_dep",
+   "name": "RJTT Combined (App/Dep)",
+   "airport": "RJTT",
+   "facility": "combined",
+   "latitude": 35.5523,
+   "longitude": 139.78
+  },
+  {
+   "mount": "rjtt_atis",
+   "name": "RJTT ATIS",
+   "airport": "RJTT",
+   "facility": "atis",
+   "latitude": 35.5523,
+   "longitude": 139.78
+  },
+  {
+   "mount": "rjtt_dep",
+   "name": "RJTT Departure",
+   "airport": "RJTT",
+   "facility": "departure",
+   "latitude": 35.5523,
+   "longitude": 139.78
+  },
+  {
+   "mount": "rjtt_twr",
+   "name": "RJTT Tower",
+   "airport": "RJTT",
+   "facility": "tower",
+   "latitude": 35.5523,
+   "longitude": 139.78
+  }
+ ]
+}

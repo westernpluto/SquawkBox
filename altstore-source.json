@@ -1,0 +1,32 @@
+{
+  "name": "SquawkBox",
+  "identifier": "com.westernpluto.squawkbox.source",
+  "subtitle": "Flight tracking + live ATC radio",
+  "description": "Track any flight and listen to the air traffic controllers working it. Built for iPhone Duo.",
+  "iconURL": "https://raw.githubusercontent.com/westernpluto/SquawkBox/main/assets/icon.png",
+  "headerURL": "https://raw.githubusercontent.com/westernpluto/SquawkBox/main/assets/icon.png",
+  "website": "https://github.com/westernpluto/SquawkBox",
+  "tintColor": "#FFB020",
+  "featuredApps": ["com.westernpluto.squawkbox"],
+  "apps": [
+    {
+      "name": "SquawkBox",
+      "bundleIdentifier": "com.westernpluto.squawkbox",
+      "developerName": "westernpluto",
+      "subtitle": "Track flights. Hear the controllers.",
+      "localizedDescription": "SquawkBox combines a live ADS-B flight tracker with ATC radio. Track a flight by number, registration or hex, and SquawkBox tunes to the facilities talking to it — Ground, Tower, Departure, Center, Approach — switching automatically as the flight progresses. Listen to several feeds at once with a per-feed mixer, in the background and from the Lock Screen.\n\nDesigned for iPhone Duo: the map and flight panel arrange themselves around the fold, toolbars are organized for the vertical bar, and custom controls stay clear of the fold and the cameras.",
+      "iconURL": "https://raw.githubusercontent.com/westernpluto/SquawkBox/main/assets/icon.png",
+      "tintColor": "#FFB020",
+      "category": "utilities",
+      "screenshots": [],
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocationWhenInUseUsageDescription": "SquawkBox uses your location to find flights overhead and the nearest ATC frequencies."
+        }
+      }
+    }
+  ],
+  "news": []
+}

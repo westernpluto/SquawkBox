@@ -1,0 +1,144 @@
+name: Build SquawkBox
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "altstore-source.json"
+      - "README.md"
+      - "docs/**"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build IPA (Xcode 27)
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      SCHEME: SquawkBox
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 27
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          if [ -z "$XCODE" ]; then
+            echo "::error::No Xcode 27 found on this runner"; ls -d /Applications/Xcode*.app; exit 1
+          fi
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(grep -m1 'MARKETING_VERSION' project.yml | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION-build.$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - name: Build for iPhone Duo simulator
+        run: |
+          mkdir -p build
+          xcodebuild build \
+            -project SquawkBox.xcodeproj -scheme "$SCHEME" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO | tee build/sim.log | grep -E "error:|warning: .*deprecated|BUILD" || true
+          test -d build/sim/Build/Products/Debug-iphonesimulator/SquawkBox.app
+
+      - name: Screenshot on iPhone Duo simulator
+        continue-on-error: true
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone Duo" | grep -oE '[0-9A-F-]{36}')
+          if [ -z "$UDID" ]; then
+            UDID=$(xcrun simctl create "SquawkBox Duo" "iPhone Duo" 2>/dev/null || true)
+          fi
+          [ -n "$UDID" ] || { echo "No iPhone Duo simulator available"; exit 0; }
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/SquawkBox.app
+          xcrun simctl launch "$UDID" com.westernpluto.squawkbox
+          sleep 20
+          mkdir -p screenshots
+          xcrun simctl io "$UDID" screenshot screenshots/iphone-duo.png
+          xcrun simctl shutdown "$UDID" || true
+
+      - name: Build unsigned IPA
+        run: |
+          mkdir -p build
+          xcodebuild build \
+            -project SquawkBox.xcodeproj -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build/device.log | grep -E "error:|BUILD" || true
+          APP=build/device/Build/Products/Release-iphoneos/SquawkBox.app
+          test -d "$APP"
+          mkdir -p dist/Payload
+          cp -R "$APP" dist/Payload/
+          (cd dist && zip -qry SquawkBox.ipa Payload)
+          ls -lh dist/SquawkBox.ipa
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build/*.log
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SquawkBox-${{ steps.version.outputs.tag }}
+          path: |
+            dist/SquawkBox.ipa
+            screenshots/
+
+      - name: Publish GitHub release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: SquawkBox ${{ steps.version.outputs.version }} (build ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          body: |
+            Unsigned build for sideloading with AltStore / SideStore (they re-sign it on install).
+            Built with Xcode 27 on the `xcode-27` runner from ${{ github.sha }}.
+          files: dist/SquawkBox.ipa
+
+      - name: Update AltStore source
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          python3 scripts/update_altstore_source.py \
+            --source altstore-source.json \
+            --ipa dist/SquawkBox.ipa \
+            --version "${{ steps.version.outputs.version }}" \
+            --build "$BUILD_NUMBER" \
+            --url "https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/SquawkBox.ipa" \
+            --notes "Build $BUILD_NUMBER from ${GITHUB_SHA::7}: $(git log -1 --pretty=%s)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altstore-source.json
+          git commit -m "AltStore source: ${{ steps.version.outputs.tag }} [skip ci]" || exit 0
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
