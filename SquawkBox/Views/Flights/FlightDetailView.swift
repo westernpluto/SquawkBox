@@ -83,6 +83,12 @@ struct RouteCard: View {
                     Spacer()
                     airport(route.destination, alignment: .trailing)
                 }
+                if let operating = flight.operatingCallsign {
+                    Label("Operated as \(operating)\(flight.state?.registration.map { " · \($0)" } ?? "")",
+                          systemImage: "person.badge.shield.checkmark")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if flight.routeLooksStale {
                     Label("This route may be out of date: the aircraft is far from it. ATC suggestions use its position instead.",
                           systemImage: "exclamationmark.triangle")

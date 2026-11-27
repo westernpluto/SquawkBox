@@ -121,8 +121,10 @@ final class FlightTracker {
         var state: AircraftState?
         var errorText: String?
         do {
-            state = try await service.liveState(for: flight.query, knownHex: flight.state?.hex,
-                                                callsignICAO: route?.callsignICAO)
+            state = try await service.liveState(for: flight.query, knownHex: flight.state?.hex, route: route)
+        } catch FlightDataError.rateLimited {
+            // Keep the last known position; the next refresh will catch up.
+            state = flight.state?.position != nil ? flight.state : nil
         } catch {
             errorText = error.localizedDescription
         }

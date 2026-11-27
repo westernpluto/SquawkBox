@@ -2,11 +2,13 @@ import Foundation
 
 enum FlightDataError: LocalizedError {
     case badResponse(Int)
+    case rateLimited
     case notFound
 
     var errorDescription: String? {
         switch self {
         case .badResponse(let code): "The flight data service returned HTTP \(code)."
+        case .rateLimited: "The flight data service is busy. Retrying shortly."
         case .notFound: "No matching aircraft is broadcasting right now."
         }
     }
@@ -24,6 +26,12 @@ actor FlightDataService {
     private let dbBase = URL(string: "https://api.adsbdb.com/v0/")!
     private var routeCache: [String: FlightRoute?] = [:]
     private var aircraftCache: [String: AircraftInfo?] = [:]
+    private var operatorForCallsign: [String: String] = [:]
+    private var lastRegionalScan: [String: Date] = [:]
+    /// Simple client-side pacing so bursts (many flights, regional scans) stay under the
+    /// community API's rate limit.
+    private var nextRequestAllowed = Date.distantPast
+    private let minimumRequestSpacing: TimeInterval = 0.4
 
     init() {
         let config = URLSessionConfiguration.default
@@ -58,7 +66,29 @@ actor FlightDataService {
 
     // MARK: Live state
 
-    func liveState(for query: String, knownHex: String?, callsignICAO: String?) async throws -> AircraftState? {
+    /// Regional airlines that fly under a mainline airline's flight numbers. Their aircraft
+    /// broadcast the operator's own callsign (e.g. UA3575 is flown by Republic as RPA3575),
+    /// so a search for the marketing callsign alone finds nothing.
+    static let regionalOperators: [String: [String]] = [
+        "UAL": ["SKW", "RPA", "ASH", "GJS", "UCA", "AWI"],          // United Express
+        "AAL": ["ENY", "PDT", "JIA", "SKW", "RPA", "ASH"],          // American Eagle
+        "DAL": ["EDV", "SKW", "RPA", "CPZ", "GJS"],                 // Delta Connection
+        "ASA": ["QXE", "SKW"],                                      // Alaska / Horizon
+        "ACA": ["JZA", "CJT", "PVL"],                               // Air Canada Express
+        "WJA": ["WEN"],                                             // WestJet Encore
+        "KLM": ["KLC"],                                             // KLM Cityhopper
+        "DLH": ["CLH", "DLA"],                                      // Lufthansa CityLine / Air Dolomiti
+        "BAW": ["CFE", "EFW"],                                      // BA CityFlyer / Euroflyer
+        "AFR": ["HOP"],                                             // Air France HOP
+        "SAS": ["SZS", "CLX"],                                      // SAS Connect / Link
+        "QFA": ["QLK", "NWK"],                                      // QantasLink
+        "ANA": ["AKX"],                                             // ANA Wings
+        "JAL": ["JAC", "JLJ"],                                      // J-Air / JAC
+    ]
+
+    /// Live state for a query. `route` (when known) is used to reject aircraft that are
+    /// nowhere near the flight, which matters when trying regional operators' callsigns.
+    func liveState(for query: String, knownHex: String?, route: FlightRoute?) async throws -> AircraftState? {
         if let knownHex, let s = try await fetchStates(path: "hex/\(knownHex)").first { return s }
         switch Self.classify(query) {
         case .hex(let hex):
@@ -66,15 +96,74 @@ actor FlightDataService {
         case .registration(let reg):
             return try await fetchStates(path: "reg/\(reg)").first
         case .callsign(let cs):
+            let marketed = (route?.callsignICAO ?? cs).uppercased()
+            if operatorForCallsign[marketed] != nil {
+                return try await regionalOperatorState(callsignICAO: marketed, route: route)
+            }
             var candidates: [String] = []
-            for c in [callsignICAO, cs].compactMap({ $0 }) where !candidates.contains(c) { candidates.append(c) }
+            for c in [route?.callsignICAO, cs].compactMap({ $0 }) where !candidates.contains(c) { candidates.append(c) }
             for c in candidates {
                 if let s = try await fetchStates(path: "callsign/\(c)").first { return s }
+            }
+            if let s = try await regionalOperatorState(callsignICAO: route?.callsignICAO ?? cs, route: route) {
+                return s
             }
             // An ambiguous 6-character entry may be an ICAO hex address.
             if Self.isHex(cs) { return try await fetchStates(path: "hex/\(cs.lowercased())").first }
             return nil
         }
+    }
+
+    private func regionalOperatorState(callsignICAO: String, route: FlightRoute?) async throws -> AircraftState? {
+        let upper = callsignICAO.uppercased()
+        guard upper.count > 3 else { return nil }
+        let airline = String(upper.prefix(3))
+        let number = String(upper.dropFirst(3))
+        guard let operators = Self.regionalOperators[airline], number.first?.isNumber == true else { return nil }
+
+        // Remember which operator flies this number, and don't re-scan every partner on every
+        // refresh: the community API rate-limits bursts of requests.
+        if let known = operatorForCallsign[upper] {
+            return try await fetchStates(path: "callsign/\(known)\(number)").first
+        }
+        if let last = lastRegionalScan[upper], Date.now.timeIntervalSince(last) < 60 { return nil }
+        lastRegionalScan[upper] = .now
+
+        var found: [(op: String, state: AircraftState)] = []
+        for op in operators {
+            let states = (try? await fetchStates(path: "callsign/\(op)\(number)")) ?? []
+            found += states.map { (op, $0) }
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        guard !found.isEmpty else { return nil }
+        let pick: (op: String, state: AircraftState)?
+        if let route {
+            // The same number can be a different flight for the regional carrier, so only accept
+            // an aircraft that is on (or at an airport of) the marketed route.
+            pick = found
+                .filter { Self.isPlausible($0.state, for: route) }
+                .min { Self.offRouteNM($0.state, route) < Self.offRouteNM($1.state, route) }
+        } else {
+            pick = found.count == 1 ? found[0] : nil
+        }
+        if let pick { operatorForCallsign[upper] = pick.op }
+        return pick?.state
+    }
+
+
+    static func isPlausible(_ state: AircraftState, for route: FlightRoute) -> Bool {
+        guard let pos = state.position else { return false }
+        let total = route.origin.location.distanceNM(to: route.destination.location)
+        return offRouteNM(state, route) <= total * 0.25 + 100
+            || pos.distanceNM(to: route.origin.location) < 15
+            || pos.distanceNM(to: route.destination.location) < 15
+    }
+
+    /// Extra distance flown by going via the aircraft instead of directly.
+    static func offRouteNM(_ state: AircraftState, _ route: FlightRoute) -> Double {
+        guard let pos = state.position else { return .infinity }
+        let o = route.origin.location, d = route.destination.location
+        return o.distanceNM(to: pos) + pos.distanceNM(to: d) - o.distanceNM(to: d)
     }
 
     func aircraftNear(_ point: GeoPoint, radiusNM: Int = 40) async throws -> [AircraftState] {
@@ -84,9 +173,18 @@ actor FlightDataService {
     }
 
     private func fetchStates(path: String) async throws -> [AircraftState] {
+        let wait = nextRequestAllowed.timeIntervalSinceNow
+        nextRequestAllowed = max(nextRequestAllowed, .now) + minimumRequestSpacing
+        if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
+
         let url = URL(string: path, relativeTo: liveBase)!
         let (data, response) = try await session.data(from: url)
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            if http.statusCode == 429 {
+                let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap(Double.init) ?? 10
+                nextRequestAllowed = max(nextRequestAllowed, Date.now + retryAfter)
+                throw FlightDataError.rateLimited
+            }
             throw FlightDataError.badResponse(http.statusCode)
         }
         let decoded = try decoder.decode(ADSBLolResponse.self, from: data)

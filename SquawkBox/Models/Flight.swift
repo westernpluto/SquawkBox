@@ -132,6 +132,14 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
 
     var routeLooksStale: Bool { route != nil && plausibleRoute == nil }
 
+    /// The callsign the aircraft actually broadcasts, when it differs from the flight number
+    /// (regional partners such as Republic flying "UA3575" as "RPA3575").
+    var operatingCallsign: String? {
+        guard let live = state?.callsign?.uppercased(), let marketed = route?.callsignICAO.uppercased(),
+              live != marketed else { return nil }
+        return live
+    }
+
     /// 0...1 progress along the great-circle route.
     var progress: Double? {
         guard let route = plausibleRoute, let pos = state?.position else { return nil }
