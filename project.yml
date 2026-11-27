@@ -31,9 +31,7 @@ targets:
           UIColorName: LaunchBackground
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
-        # Resizable on every display & pose of iPhone Duo: never force full screen
-        # and support every orientation.
-        UIRequiresFullScreen: false
+        # Resizable on every display & pose of iPhone Duo: support every orientation.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown

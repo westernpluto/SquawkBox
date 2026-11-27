@@ -29,7 +29,7 @@ This follows Apple's [Preparing your app for iPhone Duo](https://developer.apple
 
 | Guideline | How SquawkBox handles it |
 |---|---|
-| Resize on the inner and outer displays | One resizable `WindowGroup` with multiple scenes and every orientation. `UIRequiresFullScreen` is off. Layout uses container size and size classes, never the device idiom or screen size. |
+| Resize on the inner and outer displays | One resizable `WindowGroup` with multiple scenes and every orientation. Layout uses container size and size classes, never the device idiom or screen size. |
 | Build with the latest Xcode | CI builds on the `xcode-27` runner with the newest Xcode 27, so the app extends under the status bar and camera. |
 | Arrangement views | **Flights:** `ArrangementView` with the `.split` style (map + flight panel), so each half stays on its own side of the fold. **Live View:** the `.overlay` style, with controls over the map on a flat display and map and controls on separate sides when folded. |
 | Vertical bars | All bars come from `NavigationStack`/`TabView` `.toolbar`. Each item has a title and an icon. `topBarPinnedTrailing` for the main action, `cancellationAction` for Close, `visibilityPriority` and `axisBehavior` to choose what stays visible, and `ToolbarOverflowMenu` for rarely used actions. |

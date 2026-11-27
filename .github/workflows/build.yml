@@ -76,8 +76,21 @@ jobs:
           xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/SquawkBox.app
           xcrun simctl launch "$UDID" com.westernpluto.squawkbox
           sleep 20
+          if xcrun simctl spawn "$UDID" launchctl list | grep -q com.westernpluto.squawkbox; then
+            echo "SquawkBox is still running after 20s"
+          else
+            echo "::warning::SquawkBox is not running 20s after launch (possible crash)"
+          fi
           mkdir -p screenshots
-          xcrun simctl io "$UDID" screenshot screenshots/iphone-duo.png
+          # iPhone Duo has two displays (outer + inner): capture each one.
+          DISPLAYS=$(xcrun simctl io "$UDID" screenshot /tmp/probe.png 2>&1 | grep -oE -- '--display=[0-9]+' | cut -d= -f2 || true)
+          if [ -z "$DISPLAYS" ]; then
+            cp /tmp/probe.png screenshots/iphone-duo.png 2>/dev/null || true
+          fi
+          for D in $DISPLAYS; do
+            xcrun simctl io "$UDID" screenshot --display="$D" "screenshots/iphone-duo-display-$D.png" || true
+          done
+          ls -l screenshots
           xcrun simctl shutdown "$UDID" || true
 
       - name: Build unsigned IPA
