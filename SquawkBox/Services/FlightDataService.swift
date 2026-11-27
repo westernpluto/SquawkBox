@@ -172,6 +172,15 @@ actor FlightDataService {
         return o.distanceNM(to: pos) + pos.distanceNM(to: d) - o.distanceNM(to: d)
     }
 
+    /// Exact lookups used when the airline schedule tells us the tail number / ATC callsign.
+    func state(registration: String) async throws -> AircraftState? {
+        try await fetchStates(path: "reg/\(registration.uppercased())").first
+    }
+
+    func state(callsign: String) async throws -> AircraftState? {
+        try await fetchStates(path: "callsign/\(callsign.uppercased())").first
+    }
+
     func aircraftNear(_ point: GeoPoint, radiusNM: Int = 40) async throws -> [AircraftState] {
         let r = min(max(radiusNM, 1), 250)
         let path = String(format: "point/%.4f/%.4f/%d", point.latitude, point.longitude, r)

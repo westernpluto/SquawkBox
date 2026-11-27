@@ -16,7 +16,7 @@
 
 ## What it does
 
-- **Track any flight** by flight number (`UA1`, `BAW117`), registration (`N12345`) or ICAO hex (`~a1b2c3`), or pick one flying overhead.
+- **Track any flight**, including regional flights flown under a mainline number, by flight number (`UA1`, `BAW117`), registration (`N12345`) or ICAO hex (`~a1b2c3`), or pick one flying overhead.
 - **Live map** with the aircraft, its flown track and the planned great-circle route; altitude, speed, heading, vertical rate, squawk, and an emergency banner for 7500/7600/7700.
 - **Hear the controllers working the flight.** SquawkBox works out the phase of flight (taxi, departure, en route, arrival, final, landed) and suggests the facilities most likely talking to it: Delivery, Ground, Tower, Departure, Center, Approach.
 - **Auto-tune** follows the flight on the radio, switching feeds as the phase changes.
@@ -58,6 +58,8 @@ open SquawkBox.xcodeproj   # Xcode 27.1 or later
 
 ## Data sources and credits
 
-- Live positions: [adsb.lol](https://adsb.lol) (ODbL). Routes and aircraft: [adsbdb.com](https://www.adsbdb.com). No API keys needed.
+- **Airline-accurate schedules (recommended):** add a free personal [FlightAware AeroAPI](https://www.flightaware.com/aeroapi/portal/) key in Settings → Airline Schedules. SquawkBox then gets each flight's real route, times, status, and the exact aircraft (tail number and ATC callsign). This matters for regional flights: UA3575, for example, is flown by Republic as RPA3575. Typical personal use fits FlightAware's free monthly allowance.
+- Without a key: live positions from [adsb.lol](https://adsb.lol) (ODbL), routes and aircraft from the crowd-sourced [adsbdb.com](https://www.adsbdb.com). That route data can be out of date; you can correct a route in the app.
+- Airport database: [OurAirports](https://ourairports.com) (public domain).
 - ATC audio: [LiveATC.net](https://www.liveatc.net) and its volunteer feeders. Feed availability changes; streams are for personal, non-commercial listening.
 - Not for navigation or operational use.

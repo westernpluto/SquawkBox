@@ -8,6 +8,8 @@ struct SettingsScreen: View {
         @Bindable var settings = settings
         NavigationStack {
             Form {
+                FlightAwareKeySection()
+
                 Section("Tracking") {
                     Picker("Refresh every", selection: $settings.refreshInterval) {
                         Text("3 seconds").tag(3.0)
@@ -50,6 +52,64 @@ struct SettingsScreen: View {
                 }
             }
             .navigationTitle("Settings")
+        }
+    }
+}
+
+/// Settings for airline-accurate schedules via FlightAware AeroAPI.
+struct FlightAwareKeySection: View {
+    @Environment(FlightTracker.self) private var tracker
+    @State private var key = Keychain.get(FlightScheduleService.keychainAccount) ?? ""
+    @State private var saved = !(Keychain.get(FlightScheduleService.keychainAccount) ?? "").isEmpty
+    @State private var testing = false
+    @State private var result: String?
+
+    var body: some View {
+        Section {
+            SecureField("FlightAware AeroAPI key", text: $key)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            HStack {
+                Button(saved && !key.isEmpty ? "Update Key" : "Save Key") { save() }
+                    .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty || testing)
+                if testing { Spacer(); ProgressView() }
+                if saved {
+                    Spacer()
+                    Button("Remove", role: .destructive) {
+                        Keychain.set(nil, for: FlightScheduleService.keychainAccount)
+                        key = ""; saved = false; result = nil
+                    }
+                }
+            }
+            if let result {
+                Text(result).font(.caption).foregroundStyle(result.hasPrefix("✓") ? .green : .red)
+            }
+            Link(destination: URL(string: "https://www.flightaware.com/aeroapi/portal/")!) {
+                Label("Get a free personal key", systemImage: "key")
+            }
+        } header: {
+            Text("Airline Schedules")
+        } footer: {
+            Text("With a FlightAware key, SquawkBox gets each flight's real route, times, status and the exact aircraft from airline schedule data, the same kind of data search engines show. Without one it uses a free crowd-sourced database that can be out of date. Typical use fits within FlightAware's free personal allowance.")
+        }
+    }
+
+    private func save() {
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        testing = true
+        result = nil
+        Task {
+            let ok = await FlightScheduleService.shared.test(key: trimmed)
+            testing = false
+            if ok {
+                Keychain.set(trimmed, for: FlightScheduleService.keychainAccount)
+                saved = true
+                result = "✓ Key works. Updating your flights…"
+                await FlightScheduleService.shared.clearCache()
+                await tracker.refreshAll()
+            } else {
+                result = "FlightAware didn't accept that key."
+            }
         }
     }
 }

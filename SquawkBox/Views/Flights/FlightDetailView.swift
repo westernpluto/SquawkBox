@@ -87,6 +87,13 @@ struct RouteCard: View {
             if flight.routeIsUserSet {
                 Label("Route set by you", systemImage: "person.fill.checkmark")
                     .font(.caption).foregroundStyle(.secondary)
+            } else if flight.schedule != nil {
+                Label("Airline schedule · FlightAware", systemImage: "checkmark.seal.fill")
+                    .font(.caption).foregroundStyle(.green)
+            } else if flight.route != nil {
+                Label("Crowd-sourced route: may be out of date. Add a FlightAware key in Settings for airline-accurate routes.",
+                      systemImage: "info.circle")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             if let route = flight.route {
                 HStack(alignment: .top) {
@@ -101,6 +108,9 @@ struct RouteCard: View {
                           systemImage: "person.badge.shield.checkmark")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+                if let schedule = flight.schedule {
+                    ScheduleTimes(schedule: schedule)
                 }
                 if flight.routeLooksStale {
                     Label("This route may be out of date: the aircraft is far from it. ATC suggestions use its position instead.",
@@ -122,7 +132,7 @@ struct RouteCard: View {
                      : "No route on file for this callsign.")
                     .foregroundStyle(.secondary)
             }
-            if !flight.routeIsUserSet {
+            if !flight.routeIsVerified {
                 Button("Route wrong? Set it from your airline's app") { editingRoute = true }
                     .font(.caption)
                     .buttonStyle(.borderless)
@@ -142,6 +152,47 @@ struct RouteCard: View {
             Text(airport.shortCode).font(.system(.largeTitle, design: .rounded).bold())
             Text(airport.city ?? airport.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
+    }
+}
+
+struct ScheduleTimes: View {
+    var schedule: FlightSchedule
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let status = schedule.status, !status.isEmpty {
+                Text(status).font(.subheadline.bold())
+                    .foregroundStyle(schedule.cancelled ? .red : (schedule.diverted ? .orange : .primary))
+            }
+            HStack(alignment: .top) {
+                time("Departure", scheduled: schedule.scheduledOut, best: schedule.actualOff ?? schedule.estimatedOut,
+                     actual: schedule.actualOff != nil)
+                Spacer()
+                time("Arrival", scheduled: schedule.scheduledIn, best: schedule.actualOn ?? schedule.estimatedIn,
+                     actual: schedule.actualOn != nil, trailing: true)
+            }
+        }
+    }
+
+    private func time(_ title: String, scheduled: Date?, best: Date?, actual: Bool, trailing: Bool = false) -> some View {
+        VStack(alignment: trailing ? .trailing : .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            if let best {
+                Text(best, style: .time).font(.headline.monospacedDigit())
+                    .foregroundStyle(lateness(scheduled, best) > 15 * 60 ? .orange : .primary)
+                Text(actual ? "Actual" : "Estimated").font(.caption2).foregroundStyle(.secondary)
+            } else if let scheduled {
+                Text(scheduled, style: .time).font(.headline.monospacedDigit())
+                Text("Scheduled").font(.caption2).foregroundStyle(.secondary)
+            } else {
+                Text("—")
+            }
+        }
+    }
+
+    private func lateness(_ scheduled: Date?, _ best: Date) -> TimeInterval {
+        guard let scheduled else { return 0 }
+        return best.timeIntervalSince(scheduled)
     }
 }
 

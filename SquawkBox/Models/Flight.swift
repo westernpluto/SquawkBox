@@ -108,9 +108,14 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
     var lastError: String?
     /// True when the user entered the route themselves (the route database can be stale).
     var routeIsUserSet = false
+    /// Airline schedule (FlightAware), when an API key is configured.
+    var schedule: FlightSchedule?
+
+    /// The route comes from the airline schedule or the user, so it can be trusted.
+    var routeIsVerified: Bool { routeIsUserSet || schedule != nil }
 
     enum CodingKeys: String, CodingKey {
-        case id, query, addedAt, route, aircraft, state, trail, autoTuneATC, lastError, routeIsUserSet
+        case id, query, addedAt, route, aircraft, state, trail, autoTuneATC, lastError, routeIsUserSet, schedule
     }
 
     init(query: String) { self.query = query }
@@ -127,6 +132,7 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
         autoTuneATC = try c.decodeIfPresent(Bool.self, forKey: .autoTuneATC) ?? true
         lastError = try c.decodeIfPresent(String.self, forKey: .lastError)
         routeIsUserSet = try c.decodeIfPresent(Bool.self, forKey: .routeIsUserSet) ?? false
+        schedule = try c.decodeIfPresent(FlightSchedule.self, forKey: .schedule)
     }
 
     var displayName: String {
@@ -145,7 +151,7 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
     /// and a callsign is sometimes reused, so a stale route must not drive ATC choices.
     var plausibleRoute: FlightRoute? {
         guard let route else { return nil }
-        if routeIsUserSet { return route }
+        if routeIsVerified { return route }
         guard let pos = state?.position else { return route }
         let o = route.origin.location, d = route.destination.location
         let total = o.distanceNM(to: d)
@@ -175,7 +181,7 @@ struct TrackedFlight: Codable, Identifiable, Hashable, Sendable {
     static func == (lhs: TrackedFlight, rhs: TrackedFlight) -> Bool {
         lhs.id == rhs.id && lhs.state == rhs.state && lhs.route == rhs.route
             && lhs.autoTuneATC == rhs.autoTuneATC && lhs.aircraft == rhs.aircraft && lhs.lastError == rhs.lastError
-            && lhs.routeIsUserSet == rhs.routeIsUserSet
+            && lhs.routeIsUserSet == rhs.routeIsUserSet && lhs.schedule == rhs.schedule
     }
 
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
