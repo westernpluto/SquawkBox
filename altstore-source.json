@@ -7,7 +7,9 @@
   "headerURL": "https://raw.githubusercontent.com/westernpluto/SquawkBox/main/assets/icon.png",
   "website": "https://github.com/westernpluto/SquawkBox",
   "tintColor": "#FFB020",
-  "featuredApps": ["com.westernpluto.squawkbox"],
+  "featuredApps": [
+    "com.westernpluto.squawkbox"
+  ],
   "apps": [
     {
       "name": "SquawkBox",
@@ -19,13 +21,28 @@
       "tintColor": "#FFB020",
       "category": "utilities",
       "screenshots": [],
-      "versions": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-11-27T18:05:50Z",
+          "localizedDescription": "Build 1 from 8905c4e: SquawkBox: flight tracker + live ATC radio for iPhone Duo",
+          "downloadURL": "https://github.com/westernpluto/SquawkBox/releases/download/v1.0.0-build.1/SquawkBox.ipa",
+          "size": 585340,
+          "minOSVersion": "27.1"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
         "privacy": {
           "NSLocationWhenInUseUsageDescription": "SquawkBox uses your location to find flights overhead and the nearest ATC frequencies."
         }
-      }
+      },
+      "version": "1.0.0",
+      "versionDate": "2026-11-27T18:05:50Z",
+      "versionDescription": "Build 1 from 8905c4e: SquawkBox: flight tracker + live ATC radio for iPhone Duo",
+      "downloadURL": "https://github.com/westernpluto/SquawkBox/releases/download/v1.0.0-build.1/SquawkBox.ipa",
+      "size": 585340
     }
   ],
   "news": []
